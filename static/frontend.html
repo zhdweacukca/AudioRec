@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐推荐系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { 
+            color: #fff; 
+            font-size: 2.5rem; 
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(100, 200, 255, 0.5);
+        }
+        .header p { color: #aaa; font-size: 1rem; }
+        .main-content { 
+            display: grid; 
+            grid-template-columns: 1fr 2fr; 
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .card { 
+            background: rgba(255, 255, 255, 0.05); 
+            backdrop-filter: blur(10px);
+            border-radius: 15px; 
+            padding: 25px; 
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .card-title { 
+            color: #fff; 
+            font-size: 1.2rem; 
+            margin-bottom: 20px; 
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-title span {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            color: #000;
+            font-weight: bold;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { 
+            display: block; 
+            color: #ccc; 
+            margin-bottom: 10px; 
+            font-size: 0.9rem;
+        }
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .form-group select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #000;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #00d4ff;
+        }
+        .loading .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(0, 212, 255, 0.3);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .song-list { max-height: 400px; overflow-y: auto; }
+        .song-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        .song-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .song-rank {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #000;
+            flex-shrink: 0;
+        }
+        .song-info { flex: 1; }
+        .song-title { color: #fff; font-weight: 600; margin-bottom: 3px; }
+        .song-artist { color: #888; font-size: 0.9rem; }
+        .song-genre {
+            background: rgba(0, 212, 255, 0.2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: #00d4ff;
+        }
+        .song-score {
+            color: #00ff88;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .history-stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-item {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .stat-label { color: #888; font-size: 0.8rem; margin-top: 5px; }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .api-info {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #888;
+            overflow-x: auto;
+        }
+        @media (max-width: 800px) {
+            .main-content { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 音乐推荐系统</h1>
+            <p>基于深度学习的智能音乐推荐</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="card">
+                <div class="card-title"><span>1</span>选择用户</div>
+                <div class="form-group">
+                    <label for="userSelect">选择用户ID</label>
+                    <select id="userSelect" onchange="loadUserHistory()">
+                        <option value="">请选择用户...</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="getRecommendations()" id="recommendBtn" disabled>
+                    获取推荐
+                </button>
+                
+                <div class="form-group" style="margin-top: 30px;">
+                    <label>API 调用示例</label>
+                    <div class="api-info">
+                        POST /api/recommend<br>
+                        {"user_id": "U0001", "top_n": 5}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><span>2</span>用户听歌历史</div>
+                <div id="userHistory">
+                    <div class="empty-state">请选择用户查看听歌历史</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title"><span>3</span>推荐结果</div>
+            <div id="recommendations">
+                <div class="empty-state">点击"获取推荐"按钮查看推荐歌曲</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        
+        // 加载用户列表
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_URL}/api/users`);
+                const data = await response.json();
+                
+                const select = document.getElementById('userSelect');
+                select.innerHTML = '<option value="">请选择用户...</option>';
+                
+                data.users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user;
+                    option.textContent = user;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('加载用户失败:', error);
+                alert('无法连接到服务器，请确保API服务已启动');
+            }
+        }
+        
+        // 加载用户听歌历史
+        async function loadUserHistory() {
+            const userId = document.getElementById('userSelect').value;
+            const historyDiv = document.getElementById('userHistory');
+            
+            if (!userId) {
+                historyDiv.innerHTML = '<div class="empty-state">请选择用户查看听歌历史</div>';
+                document.getElementById('recommendBtn').disabled = true;
+                return;
+            }
+            
+            document.getElementById('recommendBtn').disabled = false;
+            
+            try {
+                historyDiv.innerHTML = '<div class="loading"><div class="spinner"></div>加载中...</div>';
+                
+                const response = await fetch(`${API_URL}/api/user/${userId}/history`);
+                const data = await response.json();
+                
+                if (data.history.length === 0) {
+                    historyDiv.innerHTML = '<div class="empty-state">该用户暂无听歌记录</div>';
+                    return;
+                }
+                
+                const stats = {
+                    total: data.history.length,
+                    liked: data.history.filter(h => h.liked).length,
+                    avgPlays: Math.round(data.history.reduce((sum, h) => sum + h.play_count, 0) / data.history.length)
+                };
+                
+                let html = `
+                    <div class="history-stats">
+                        <div class="stat-item"><div class="stat-value">${stats.total}</div><div class="stat-label">听过歌曲</div></div>
+                        <div class="stat-item"><div class="stat-value">${stats.liked}</div><div class="stat-label">收藏歌曲</div></div>
+                        <div class="stat-item"><div class="stat-value">${stats.avgPlays}</div><div class="stat-label">平均播放</div></div>
+                    </div>
+                    <div class="song-list">
+                `;
+                
+                data.history.slice(0, 10).forEach((song, index) => {
+                    html += `
+                        <div class="song-item">
+                            <div class="song-rank">${index + 1}</div>
+                            <div class="song-info">
+                                <div class="song-title">${song.title} ${song.liked ? '❤️' : ''}</div>
+                                <div class="song-artist">${song.artist}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="color: #888; font-size: 0.8rem;">播放 ${song.play_count} 次</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                historyDiv.innerHTML = html;
+                
+            } catch (error) {
+                console.error('加载历史失败:', error);
+                historyDiv.innerHTML = '<div class="empty-state">加载失败，请重试</div>';
+            }
+        }
+        
+        // 获取推荐
+        async function getRecommendations() {
+            const userId = document.getElementById('userSelect').value;
+            const recDiv = document.getElementById('recommendations');
+            
+            if (!userId) {
+                alert('请先选择用户');
+                return;
+            }
+            
+            try {
+                recDiv.innerHTML = '<div class="loading"><div class="spinner"></div>正在生成推荐...</div>';
+                
+                const response = await fetch(`${API_URL}/api/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, top_n: 5 })
+                });
+                
+                const data = await response.json();
+                
+                if (!data.recommendations || data.recommendations.length === 0) {
+                    recDiv.innerHTML = '<div class="empty-state">暂无推荐结果</div>';
+                    return;
+                }
+                
+                let html = '<div class="song-list">';
+                data.recommendations.forEach((song, index) => {
+                    const score = (song.score * 100).toFixed(1);
+                    html += `
+                        <div class="song-item">
+                            <div class="song-rank">${index + 1}</div>
+                            <div class="song-info">
+                                <div class="song-title">${song.title}</div>
+                                <div class="song-artist">${song.artist} · <span class="song-genre">${song.genre}</span></div>
+                            </div>
+                            <div class="song-score">${score}%</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                recDiv.innerHTML = html;
+                
+            } catch (error) {
+                console.error('获取推荐失败:', error);
+                recDiv.innerHTML = '<div class="empty-state">推荐失败，请重试</div>';
+            }
+        }
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUsers();
+        });
+    </script>
+</body>
+</html>
